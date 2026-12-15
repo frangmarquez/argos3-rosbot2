@@ -1,0 +1,38 @@
+<?xml version="1.0" ?>
+<!-- Generated from tests/scenario.argos.in by tests/CMakeLists.txt -->
+<argos-configuration>
+
+  <framework>
+    <system threads="0" />
+    <experiment length="6" ticks_per_second="10" random_seed="1" />
+  </framework>
+
+  <controllers>
+    <lua_controller id="check">
+      <actuators>
+        <differential_steering implementation="default" />
+      </actuators>
+      <sensors>
+        <positioning implementation="default" />
+        <rosbot2_lidar implementation="default" />
+        <rosbot2_tof implementation="default" />
+      </sensors>
+      <params script="@CMAKE_CURRENT_BINARY_DIR@/@NAME@.lua" />
+    </lua_controller>
+  </controllers>
+
+  <arena size="10, 10, 1" center="0,0,0.5">
+    <rosbot2 id="rb">
+      <body position="0,0,0" orientation="0,0,0" />
+      <controller config="check" />
+    </rosbot2>
+    @BOXES@
+  </arena>
+
+  <physics_engines>
+    <dynamics2d id="dyn2d" />
+  </physics_engines>
+
+  <media />
+
+</argos-configuration>

@@ -1,0 +1,57 @@
+-- Generated from tests/check.lua.in by tests/CMakeLists.txt
+local inf, nan = math.huge, 0 / 0
+local left, right, check_step, tolerance = @LEFT@, @RIGHT@, @STEP@, @TOLERANCE@
+local expected = { @EXPECT@ }
+local steps = 0
+
+local function differs(value, got)
+   if value ~= value then return got == got end -- NaN expected
+   if math.abs(value) == inf then return got ~= value end
+   return not (math.abs(got - value) <= tolerance) -- a NaN measurement differs too
+end
+
+local function measured()
+   local ranges = robot.rosbot2_lidar.ranges
+   local n = #ranges
+   -- Beam i points at angle_min + i * angle_increment, angle_min = -pi; Lua indices start at 1
+   return {
+      x = robot.positioning.position.x,
+      y = robot.positioning.position.y,
+      yaw = robot.positioning.orientation:toeulerangles(),
+      lidar_back = ranges[1],
+      lidar_right = ranges[n // 4 + 1],
+      lidar_front = ranges[n // 2 + 1],
+      lidar_left = ranges[3 * n // 4 + 1],
+      tof_fl = robot.rosbot2_tof.fl,
+      tof_fr = robot.rosbot2_tof.fr,
+      tof_rl = robot.rosbot2_tof.rl,
+      tof_rr = robot.rosbot2_tof.rr,
+   }
+end
+
+function init()
+   -- Set before the first step, so that the robot moves from step 1
+   robot.wheels.set_velocity(left, right)
+end
+
+function step()
+   steps = steps + 1
+   if steps ~= check_step then return end
+   local values, failures = measured(), {}
+   for name, value in pairs(expected) do
+      local got = values[name]
+      if got == nil then
+         table.insert(failures, "unknown quantity " .. name)
+      elseif differs(value, got) then
+         table.insert(failures, string.format("%s: expected %g, measured %g", name, value, got))
+      end
+   end
+   if #failures > 0 then
+      error(table.concat(failures, "; "), 0)
+   end
+   log("ROSBOT2_TEST_PASS")
+end
+
+function reset() end
+
+function destroy() end
